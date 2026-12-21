@@ -51,6 +51,7 @@ def transcode(args):
                 '-pixel_format', args.input_pixel_format,
                 '-video_size', f"{args.input_resolution[0]}x{args.input_resolution[1]}",
                 '-framerate', str(args.input_framerate),
+                '-fps_mode', 'passthrough', # never drop frames (e.g. with inconsistent timestamps)
                 '-i', str(video_file)
             ]
         
