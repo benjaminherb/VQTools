@@ -84,6 +84,7 @@ def transcode_video(input_path, output_path, format='ffvhuff', scale=None):
         'ffmpeg',
         '-i', input_path,
         '-c:v', format,
+        '-fps_mode', 'passthrough', # never drop frames (e.g. with inconsistent timestamps)
         '-vf', scale_filter,
         '-y',
         output_path
