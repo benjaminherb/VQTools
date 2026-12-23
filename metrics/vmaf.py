@@ -40,6 +40,8 @@ def run_vmaf(mode, distorted, reference, scale=None, fps=None, output_dir=None, 
 
     
     start_time = datetime.now()
+    distorted_temp_path = os.path.join(temp_dir, 'dis', f'{os.path.basename(distorted)}.y4m')
+    cmd = []
 
     try:
         print_line("\nRESULTS")
@@ -50,9 +52,11 @@ def run_vmaf(mode, distorted, reference, scale=None, fps=None, output_dir=None, 
             if not os.path.exists(dir_path):
                 os.makedirs(dir_path)
 
-        reference_temp_path = os.path.join(temp_dir, 'ref', f'{os.path.basename(reference)}.y4m')
-        distorted_temp_path = os.path.join(temp_dir, 'dis', f'{os.path.basename(distorted)}.y4m')
+        ref_dir = os.path.join(temp_dir, 'ref')
+        reference_temp_path = os.path.join(ref_dir, f'{os.path.basename(reference)}.y4m')
         if not os.path.exists(reference_temp_path):
+            for f in os.listdir(ref_dir): # only keep the current reference (avoid filling up temp)
+                os.remove(os.path.join(ref_dir, f))
             transcode_video(reference, reference_temp_path, format='rawvideo', scale=scale)
         transcode_video(distorted, distorted_temp_path, format='rawvideo', scale=scale)
 
@@ -89,8 +93,6 @@ def run_vmaf(mode, distorted, reference, scale=None, fps=None, output_dir=None, 
 
         if output_dir is None and os.path.exists(output_file):
             os.unlink(output_file)
-        
-        os.remove(distorted_temp_path)
 
         return results
 
@@ -100,6 +102,10 @@ def run_vmaf(mode, distorted, reference, scale=None, fps=None, output_dir=None, 
         if output_dir is None and os.path.exists(output_file):
             os.unlink(output_file)
         return None
+
+    finally:
+        if os.path.exists(distorted_temp_path):
+            os.remove(distorted_temp_path)
 
 def parse_vmaf_results(output_file, distorted=None, reference=None, mode='vmaf'):
     try:
