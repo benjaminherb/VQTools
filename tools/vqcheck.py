@@ -271,6 +271,23 @@ def run_analysis(mode, distorted, reference=None, output_dir=None, temp_dir=None
         raise ValueError(f"Unknown mode: {mode}")
 
 
+def split_and_order(files, num_splits=1, split_id=0, process_order=0):
+    files = sorted(files)
+    n = len(files)
+    start = (n * split_id) // num_splits
+    end = (n * (split_id + 1)) // num_splits
+    files = files[start:end]
+
+    if process_order == 1:
+        files = files[::-1]
+    elif process_order in (2, 3): # center-out
+        mid = len(files) // 2
+        files = files[mid:] + files[:mid]
+        if process_order == 3:
+            files = files[::-1]
+    return files
+
+
 def get_jobs(distorted_files, reference_files, mode, output_dir):
     jobs = []
     for distorted in distorted_files:
@@ -303,6 +320,9 @@ def vqcheck(args, mode, temp_dir):
         distorted_files = [args.distorted, ]
     else:
         distorted_files = get_video_files(args.distorted)
+
+    total_available = len(distorted_files)
+    distorted_files = split_and_order(distorted_files, args.num_splits, args.split_id, args.process_order)
     
     reference_files = []
     if args.reference:
@@ -312,6 +332,10 @@ def vqcheck(args, mode, temp_dir):
             reference_files = get_video_files(args.reference)
 
     print_key_value("Distorted", f"{args.distorted} ({len(distorted_files)})")
+    if args.num_splits > 1:
+        print_key_value("Split", f"{args.split_id + 1}/{args.num_splits} ({len(distorted_files)} of {total_available} files)")
+    if args.process_order != 0:
+        print_key_value("Order", ['normal', 'reverse', 'center-out', 'center-out reversed'][args.process_order])
     if args.reference:
         print_key_value("Reference", f"{args.reference} ({len(reference_files)})")
 
@@ -389,7 +413,14 @@ def main():
     parser.add_argument('--rebuild', default=False, action='store_true', help='Delete and rebuild the selected model if applicable')
     parser.add_argument('--ignore-framecount', default=False, action='store_true', help='Treat frame count mismatch as warning (compares the overlapping frames)')
     parser.add_argument('--tempdir', help='Specify temporary directory to use')
+    parser.add_argument('--process-order', type=int, default=0, choices=[0, 1, 2, 3], help='File order within this split (per mode): 0=normal, 1=reverse, 2=center-out (middle->end, then start->middle), 3=reverse of 2')
+    parser.add_argument('--num-splits', type=int, default=1, help='Split the sorted file list into N contiguous blocks')
+    parser.add_argument('--split-id', type=int, default=0, help='Split to process')
     args = parser.parse_args()
+
+    if args.num_splits < 1 or not (0 <= args.split_id < args.num_splits):
+        print_line("ERROR: --split-id must be between 0 and --num-splits - 1", force=True)
+        return
 
     set_quiet(args.quiet)
 
