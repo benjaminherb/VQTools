@@ -425,8 +425,8 @@ def main():
     set_quiet(args.quiet)
 
     if args.tempdir:
-        temp_dir = os.path.join(args.tempdir, 'vqcheck_temp')
-        os.makedirs(temp_dir, exist_ok=True)
+        os.makedirs(args.tempdir, exist_ok=True)
+        temp_dir = tempfile.mkdtemp(prefix='vqcheck_temp_', dir=args.tempdir)
     else:
         temp_dir = tempfile.mkdtemp(prefix='vqcheck_temp_')
 
